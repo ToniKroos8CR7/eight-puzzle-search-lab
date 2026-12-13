@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="人工智能导论作业——8数码问题：随机生成、可解性判定、BFS/DFS/A*/双向搜索/随机决策与搜索过程可视化。">
+  <meta name="author" content="孙泽昊">
+  <title>人工智能导论作业——8数码问题</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e3b33'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='32' font-weight='700' text-anchor='middle' fill='%23f4efe3'%3E8%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- ============================== ICON SPRITE ============================== -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-shuffle" viewBox="0 0 24 24">
+      <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="m8 5 11 7-11 7V5Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24">
+      <path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24">
+      <path d="M18 5 8 12l10 7V5ZM6 5v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-next" viewBox="0 0 24 24">
+      <path d="m6 5 10 7L6 19V5Zm12 0v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24">
+      <path d="M4 10a8 8 0 1 1 2.3 7.7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24">
+      <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24">
+      <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-link" viewBox="0 0 24 24">
+      <path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1-.1l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24">
+      <path d="m4 20 4.5-1L20 7.5 16.5 4 5 15.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24">
+      <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12 5 5L20 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24">
+      <path d="M12 3 2.8 20h18.4L12 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M12 9v5M12 17.3v.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24">
+      <rect x="4" y="4" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <rect x="14" y="4" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <rect x="4" y="14" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <rect x="14" y="14" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M12 7v5l3.2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+
+  <!-- ============================== HEADER ============================== -->
+  <header class="site-header" id="top">
+    <a class="brand" href="#top" aria-label="回到首页">
+      <span class="brand-mark"><span>8</span><i></i></span>
+      <span class="brand-text">
+        <b>SEARCH LAB</b>
+        <small>人工智能导论 · 八数码</small>
+      </span>
+    </a>
+    <nav class="nav" aria-label="页面导航">
+      <a href="#solver" class="nav-link active">求解台</a>
+      <a href="#benchmark" class="nav-link">算法对比</a>
+      <a href="#longest" class="nav-link">最长链</a>
+      <a href="#about" class="nav-link">方法</a>
+    </nav>
+    <div class="header-meta">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>孙泽昊 <b>@ToniKroos8CR7</b></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================== HERO ============================== -->
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span> 人工智能导论 · 第一次编程作业</p>
+        <h1>
+          <span class="h1-cn">八数码问题</span>
+          <span class="h1-en">8—PUZZLE <i>/</i> SEARCH</span>
+        </h1>
+        <p class="lede">把 1–8 放回秩序。以 BFS、DFS、A* 与随机决策为镜头，观察状态空间中的每一次选择。</p>
+        <div class="hero-tags" aria-label="覆盖算法">
+          <span>BFS</span><span>DFS</span><span>A*</span><span>双向搜索</span><span>随机决策</span>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#solver">进入求解台 <svg class="icon"><use href="#i-arrow"></use></svg></a>
+          <button class="btn btn-ghost" id="heroRandom" type="button"><svg class="icon"><use href="#i-shuffle"></use></svg> 随机一题</button>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-halo halo-a"></div>
+        <div class="hero-halo halo-b"></div>
+        <div class="hero-card">
+          <div class="hero-card-top">
+            <span>STATE #031</span>
+            <span class="hero-live"><i></i> LIVE</span>
+          </div>
+          <div class="hero-puzzle" id="heroPuzzle"></div>
+          <div class="hero-card-bottom">
+            <span>OPEN <b>235</b></span>
+            <span>CLOSED <b>377</b></span>
+            <span>DEPTH <b>22</b></span>
+          </div>
+        </div>
+        <div class="floating-note note-formula"><span>EVALUATION</span><b>f = g + h</b></div>
+        <div class="floating-note note-path"><i></i><span>最优路径</span><b>22</b></div>
+        <div class="hero-orbit orbit-a"></div>
+        <div class="hero-orbit orbit-b"></div>
+      </div>
+    </section>
+
+    <!-- ============================== SOLVER ============================== -->
+    <section class="solver-section" id="solver">
+      <div class="section-kicker">
+        <span>01 / SOLVER</span><i></i><span>实时求解与逐步演示</span>
+      </div>
+
+      <div class="solver-shell">
+        <div class="board-column">
+          <article class="board-card">
+            <div class="board-topline">
+              <div>
+                <span class="micro-label">CURRENT STATE</span>
+                <div class="board-state-title">
+                  <h2 id="sizeLabel">3 × 3 八数码</h2>
+                  <span class="chip chip-green" id="solvableChip"><svg class="icon"><use href="#i-check"></use></svg> 可解</span>
+                </div>
+              </div>
+              <div class="board-counter">
+                <span id="moveCount">00</span>
+                <small>MOVES</small>
+              </div>
+            </div>
+
+            <div class="board-stage">
+              <div class="board-ruler ruler-top"><span>a</span><span>b</span><span>c</span></div>
+              <div class="board-ruler ruler-left"><span>1</span><span>2</span><span>3</span></div>
+              <div id="board" class="puzzle-board" role="grid" aria-label="八数码棋盘"></div>
+              <div class="corner-mark corner-tl"></div>
+              <div class="corner-mark corner-br"></div>
+            </div>
+
+            <div class="board-footer">
+              <div class="goal-mini-block">
+                <span class="micro-label">GOAL</span>
+                <div class="goal-mini" id="goalMini"></div>
+              </div>
+              <p class="board-hint" id="boardHint">点击空格相邻的数字，或使用方向键移动。</p>
+              <button class="icon-btn" id="resetBoard" type="button" title="回到本题初始状态" aria-label="回到初始状态">
+                <svg class="icon"><use href="#i-reset"></use></svg>
+              </button>
+            </div>
+          </article>
+
+          <article class="playback-card">
+            <div class="playback-head">
+              <div class="tab-group" role="tablist" aria-label="演示模式">
+                <button class="tab active" id="tabPath" data-tab="path" role="tab" aria-selected="true">解法演示</button>
+                <button class="tab" id="tabTrace" data-tab="trace" role="tab" aria-selected="false">搜索回放</button>
+              </div>
+              <span class="playback-status" id="playbackStatus">等待搜索</span>
+            </div>
+
+            <div class="playback-body">
+              <div id="pathView" class="playback-panel">
+                <div class="path-summary">
+                  <div><b id="pathLength">—</b><span id="pathUnit">步</span><em id="pathKind">最短解</em></div>
+                  <span id="pathAlgo" class="muted">尚未运行算法</span>
+                </div>
+                <input type="range" id="pathSlider" class="range" min="0" max="0" value="0" aria-label="解路径进度">
+                <div class="path-ticks" id="pathTicks" aria-hidden="true"></div>
+              </div>
+
+              <div id="traceView" class="playback-panel" hidden>
+                <div class="trace-overview">
+                  <div id="traceBoard" class="trace-board" aria-label="搜索节点预览"></div>
+                  <div class="trace-readout">
+                    <span class="micro-label">SAMPLED FRAME</span>
+                    <b id="traceFrame">—</b>
+                    <div class="trace-values">
+                      <span>g <b id="traceG">—</b></span>
+                      <span>h <b id="traceH">—</b></span>
+                      <span>f <b id="traceF">—</b></span>
+                    </div>
+                    <p>搜索过程中按对数间隔抽样，仅用于观察扩展顺序。</p>
+                  </div>
+                </div>
+                <input type="range" id="traceSlider" class="range" min="0" max="0" value="0" aria-label="搜索回放帧">
+                <div class="trace-strip" id="traceStrip"></div>
+              </div>
+            </div>
+
+            <div class="playback-controls">
+              <div class="transport">
+                <button class="icon-btn" id="prevStep" type="button" aria-label="上一步"><svg class="icon"><use href="#i-prev"></use></svg></button>
+                <button class="play-main" id="playPath" type="button" aria-label="播放解法">
+                  <svg class="icon play-icon"><use href="#i-play"></use></svg>
+                  <svg class="icon pause-icon"><use href="#i-pause"></use></svg>
+                  <span>播放</span>
+                </button>
+                <button class="icon-btn" id="nextStep" type="button" aria-label="下一步"><svg class="icon"><use href="#i-next"></use></svg></button>
+              </div>
+              <div class="speed-group" aria-label="播放速度">
+                <span>速度</span>
+                <button data-speed="0.5" type="button">0.5×</button>
+                <button class="active" data-speed="1" type="button">1×</button>
+                <button data-speed="2" type="button">2×</button>
+              </div>
+              <button class="link-btn" id="openReplay" type="button"><svg class="icon"><use href="#i-expand"></use></svg> 全屏回放</button>
+            </div>
+          </article>
+        </div>
+
+        <aside class="control-column">
+          <article class="control-card">
+            <div class="control-head">
+              <div>
+                <span class="micro-label">SEARCH CONFIG</span>
+                <h2>搜索设置</h2>
+              </div>
+              <div class="size-toggle" role="group" aria-label="棋盘规模">
+                <button data-size="3" class="active" type="button">3×3</button>
+                <button data-size="4" type="button">4×4</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label>生成题目</label>
+                <span class="field-note" id="generateNote">随机游走 → 保证可解</span>
+              </div>
+              <div class="button-row">
+                <button class="btn btn-primary btn-wide" id="randomBtn" type="button"><svg class="icon"><use href="#i-shuffle"></use></svg> 随机可解题目</button>
+                <button class="btn btn-ghost btn-square" id="unsolvableBtn" type="button" title="载入一个无解局面">!</button>
+              </div>
+              <p class="hint" id="solvabilityHint">正在检查可解性…</p>
+            </div>
+
+            <div class="field">
+              <label for="algoSelect">搜索算法</label>
+              <div class="select-wrap">
+                <select id="algoSelect">
+                  <optgroup label="启发式搜索">
+                    <option value="astar" selected>A* 启发式搜索</option>
+                    <option value="greedy">贪心最佳优先</option>
+                    <option value="ida">IDA* 迭代加深 A*</option>
+                  </optgroup>
+                  <optgroup label="无信息搜索">
+                    <option value="bfs">广度优先搜索 BFS</option>
+                    <option value="dfs">深度优先搜索 DFS</option>
+                    <option value="iddfs">迭代加深 IDDFS</option>
+                    <option value="bidir">双向广度优先</option>
+                  </optgroup>
+                  <optgroup label="对照实验">
+                    <option value="random">随机决策搜索</option>
+                  </optgroup>
+                </select>
+                <svg class="select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </div>
+              <p class="hint algo-hint" id="algoDesc">以 f = g + h 排序，兼顾已走代价与未来估计；启发函数可采纳时保证最优。</p>
+            </div>
+
+            <div class="field" id="heuristicField">
+              <label for="heuristicSelect">启发函数</label>
+              <div class="select-wrap">
+                <select id="heuristicSelect">
+                  <option value="manhattan" selected>曼哈顿距离 Manhattan</option>
+                  <option value="linear">线性冲突 Linear Conflict</option>
+                  <option value="misplaced">错位棋子数 Misplaced</option>
+                </select>
+                <svg class="select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </div>
+              <p class="hint" id="heuristicDesc">每个数字到目标位置的横、纵距离之和；可采纳且一致。</p>
+            </div>
+
+            <div class="field two-col">
+              <div>
+                <label for="limitSelect">节点上限</label>
+                <div class="select-wrap compact">
+                  <select id="limitSelect">
+                    <option value="100000">100k</option>
+                    <option value="300000">300k</option>
+                    <option value="650000" selected>650k</option>
+                    <option value="1500000">1.5M</option>
+                    <option value="3000000">3M</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                </div>
+              </div>
+              <div>
+                <label for="timeSelect">时间上限</label>
+                <div class="select-wrap compact">
+                  <select id="timeSelect">
+                    <option value="2000">2s</option>
+                    <option value="5000">5s</option>
+                    <option value="9000" selected>9s</option>
+                    <option value="16000">16s</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <button class="btn btn-solve" id="solveBtn" type="button">
+              <span class="solve-label">开始搜索</span>
+              <span class="solve-spinner" aria-hidden="true"></span>
+              <svg class="icon solve-arrow"><use href="#i-arrow"></use></svg>
+            </button>
+
+            <div class="sub-actions">
+              <button class="text-btn" id="editBtn" type="button"><svg class="icon"><use href="#i-edit"></use></svg> 手动输入局面</button>
+              <button class="text-btn" id="shareBtn" type="button"><svg class="icon"><use href="#i-link"></use></svg> 复制局面链接</button>
+            </div>
+          </article>
+
+          <article class="metrics-card">
+            <div class="metrics-head">
+              <span class="micro-label">SEARCH METRICS</span>
+              <span class="chip chip-neutral" id="metricStatus">未运行</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric"><span>扩展节点</span><b id="mExpanded">—</b><small>nodes expanded</small></div>
+              <div class="metric"><span>生成节点</span><b id="mGenerated">—</b><small>nodes generated</small></div>
+              <div class="metric"><span>搜索耗时</span><b id="mTime">—</b><small>milliseconds</small></div>
+              <div class="metric"><span>峰值内存</span><b id="mMemory">—</b><small>estimated</small></div>
+              <div class="metric"><span>解路径</span><b id="mPath">—</b><small>moves</small></div>
+              <div class="metric"><span>最大前沿</span><b id="mFrontier">—</b><small>open set</small></div>
+            </div>
+            <p class="metric-note" id="metricNote">运行一次搜索，查看算法的完整开销。</p>
+          </article>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================== BENCHMARK ============================== -->
+    <section class="benchmark-section" id="benchmark">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-line"></span> 02 / BENCHMARK</p>
+          <h2>同一道题，<em>不同策略</em></h2>
+          <p class="section-lede">保持题面、目标与资源上限一致，比较扩展节点、耗时、内存与路径质量。数字不会说谎，但会暴露每一种策略的偏见。</p>
+        </div>
+        <button class="btn btn-primary" id="runBenchmark" type="button"><svg class="icon"><use href="#i-grid"></use></svg> 运行对比</button>
+      </div>
+
+      <div class="benchmark-grid">
+        <article class="panel rank-panel">
+          <div class="panel-head">
+            <span>扩展节点 · 对数刻度</span>
+            <span id="benchmarkState" class="panel-state">等待运行</span>
+          </div>
+          <div class="benchmark-bars" id="benchmarkBars">
+            <div class="bench-placeholder">
+              <span class="placeholder-ring"></span>
+              <p>点击「运行对比」，让算法在同一题面上赛跑。</p>
+            </div>
+          </div>
+          <p class="chart-note">横条按扩展节点数 <b>log₁₀</b> 缩放，右侧标注真实值；绿色为当前题面的最优路径，橙色为达到资源上限。</p>
+        </article>
+
+        <article class="panel table-panel">
+          <div class="panel-head">
+            <span>实验结果</span>
+            <span class="panel-state" id="benchmarkCaption">3 × 3 · 初始题面</span>
+          </div>
+          <div class="table-wrap">
+            <table id="benchmarkTable">
+              <thead>
+                <tr><th>算法</th><th>状态</th><th>扩展</th><th>耗时</th><th>内存</th><th>路径</th></tr>
+              </thead>
+              <tbody>
+                <tr class="empty-row"><td colspan="6">尚无数据，运行一次对比实验。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <span><i class="legend-dot dot-green"></i> 最优路径</span>
+            <span><i class="legend-dot dot-orange"></i> 资源上限</span>
+            <span><i class="legend-dot dot-red"></i> 不可解</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="insight-row">
+        <article class="insight">
+          <span class="insight-index">01</span>
+          <h3>BFS：最优的代价</h3>
+          <p>按层扩展，第一次抵达目标就是最短解；代价是前沿节点指数增长，31 步最长链会遍历全部 181,440 个可达状态。</p>
+        </article>
+        <article class="insight">
+          <span class="insight-index">02</span>
+          <h3>A*：方向的杠杆</h3>
+          <p>曼哈顿距离把“还要走多远”变成可计算的排序依据；线性冲突再叠加行列阻挡，扩展量通常下降一个数量级。</p>
+        </article>
+        <article class="insight">
+          <span class="insight-index">03</span>
+          <h3>DFS / 随机：记忆的代价</h3>
+          <p>深度优先只保留一条路径，空间很小，却可能绕很远；随机决策打乱扩展顺序，用大量重复工作换取实现上的简单。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================== LONGEST CHAIN ============================== -->
+    <section class="longest-section" id="longest">
+      <div class="longest-card">
+        <div class="longest-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> 03 / LONGEST CHAIN</p>
+          <h2>八数码的<br><em>最深角落</em></h2>
+          <p>8 数码共有 181,440 个可达状态。其中最短解最长需要 <b>31 步</b>。下面这个局面，就是搜索树的“最深处”之一。</p>
+          <div class="longest-actions">
+            <button class="btn btn-primary" id="loadHardest" type="button">载入 31 步挑战 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+            <button class="btn btn-ghost" id="solveHardest" type="button">载入并求解</button>
+          </div>
+          <div class="longest-facts">
+            <div><b>181,440</b><span>可达状态</span></div>
+            <div><b>31</b><span>最大最短解</span></div>
+            <div><b>2</b><span>逆序数奇偶类</span></div>
+          </div>
+        </div>
+        <div class="longest-visual">
+          <div class="big-number">31<small>MAX</small></div>
+          <div class="hardest-mini" id="hardestMini"></div>
+          <p class="mini-caption">8 6 7 / 2 5 4 / 3 0 1</p>
+          <div class="orbit-line"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== ABOUT ============================== -->
+    <section class="about-section" id="about">
+      <div class="section-head about-head">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-line"></span> 04 / METHOD</p>
+          <h2>把搜索做成<em>可以看见的东西</em></h2>
+          <p class="section-lede">页面完全由原生 HTML、CSS 与 JavaScript 构成，无后端、无第三方依赖。搜索核心与界面分离，3×3 与 4×4 共用同一套状态扩展与启发式函数。</p>
+        </div>
+        <div class="author-card">
+          <span class="micro-label">DESIGNED &amp; BUILT BY</span>
+          <b>孙泽昊</b>
+          <span>软件学院 · 南开大学</span>
+          <small>南开大学 · 人工智能导论</small>
+        </div>
+      </div>
+
+      <div class="method-grid">
+        <article class="method-card">
+          <span class="method-index">01</span>
+          <h3>状态与可解性</h3>
+          <p>棋盘展开为长度 n² 的数组，0 表示空格。奇数阶看逆序数奇偶；偶数阶还要把空格从下往上的行号计入判断。</p>
+          <code>inv % 2 === 0  →  3×3 可解</code>
+        </article>
+        <article class="method-card">
+          <span class="method-index">02</span>
+          <h3>统一的搜索接口</h3>
+          <p>BFS、DFS、A*、IDA*、双向 BFS 与随机决策共享邻居生成、路径回溯和指标采集，因此可以在同一题面上公平比较。</p>
+          <code>solve(state, n, algorithm, options)</code>
+        </article>
+        <article class="method-card">
+          <span class="method-index">03</span>
+          <h3>可扩展的 15 数码</h3>
+          <p>阶数 n 贯穿状态编码、邻居表、目标位置与启发函数。切到 4×4 即可观察状态空间爆炸，以及 IDA* / A* 的资源取舍。</p>
+          <code>n = 3 → 9 格 · n = 4 → 16 格</code>
+        </article>
+        <article class="method-card">
+          <span class="method-index">04</span>
+          <h3>搜索的可视化</h3>
+          <p>解法路径逐帧移动；搜索轨迹按对数间隔抽样，配合 g / h / f 读数，让“扩展”与“启发”不再只是控制台里的数字。</p>
+          <code>path[] + sampled trace[]</code>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-left">
+      <span class="brand-mark small"><span>8</span><i></i></span>
+      <div><b>人工智能导论作业——8数码问题</b><small>搜索算法可视化 · 2026 秋</small></div>
+    </div>
+    <div class="footer-mid">孙泽昊 · 软件学院</div>
+    <div class="footer-right">HTML5 / CSS3 / VANILLA JS · NO DEPENDENCIES</div>
+  </footer>
+
+  <!-- ============================== REPLAY DIALOG ============================== -->
+  <dialog class="replay-dialog" id="replayDialog">
+    <div class="dialog-head">
+      <div>
+        <span class="micro-label">SEARCH TRACE / FULLSCREEN</span>
+        <h3 id="replayTitle">搜索回放</h3>
+      </div>
+      <button class="icon-btn dialog-close" data-close="replayDialog" type="button" aria-label="关闭"><svg class="icon"><use href="#i-close"></use></svg></button>
+    </div>
+    <div class="replay-body">
+      <div class="replay-board-panel">
+        <div id="replayBoard" class="replay-board"></div>
+        <div class="replay-board-meta">
+          <span id="replaySide">FORWARD</span>
+          <span>node <b id="replayNode">—</b></span>
+        </div>
+      </div>
+      <div class="replay-side">
+        <div class="replay-stat-row">
+          <div><span>g</span><b id="replayG">—</b></div>
+          <div><span>h</span><b id="replayH">—</b></div>
+          <div><span>f</span><b id="replayF">—</b></div>
+        </div>
+        <input type="range" class="range" id="replaySlider" min="0" max="0" value="0" aria-label="回放进度">
+        <div class="replay-film" id="replayFilm"></div>
+        <div class="replay-controls">
+          <button class="icon-btn" id="replayPrev" type="button" aria-label="上一帧"><svg class="icon"><use href="#i-prev"></use></svg></button>
+          <button class="play-main" id="replayPlay" type="button"><svg class="icon play-icon"><use href="#i-play"></use></svg><svg class="icon pause-icon"><use href="#i-pause"></use></svg><span>播放</span></button>
+          <button class="icon-btn" id="replayNext" type="button" aria-label="下一帧"><svg class="icon"><use href="#i-next"></use></svg></button>
+        </div>
+        <p class="replay-note">回放的是搜索过程中按对数间隔抽样的状态，不代表全部扩展节点。A* 的 f 值越小越优先；BFS 的 f 等于层数 g。</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ============================== EDIT DIALOG ============================== -->
+  <dialog class="edit-dialog" id="editDialog">
+    <div class="dialog-head">
+      <div>
+        <span class="micro-label">MANUAL INPUT</span>
+        <h3>手动输入局面</h3>
+      </div>
+      <button class="icon-btn dialog-close" data-close="editDialog" type="button" aria-label="关闭"><svg class="icon"><use href="#i-close"></use></svg></button>
+    </div>
+    <p class="dialog-desc">填入 0–8（或 0–15），0 表示空格。每个数字必须恰好出现一次。</p>
+    <div class="edit-grid" id="editGrid"></div>
+    <p class="edit-error" id="editError"></p>
+    <div class="dialog-actions">
+      <button class="text-btn" id="fillGoal" type="button">填入目标状态</button>
+      <button class="btn btn-primary" id="applyEdit" type="button">载入局面</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="confetti-layer" id="confetti" aria-hidden="true"></div>
+
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

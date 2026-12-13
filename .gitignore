@@ -1,0 +1,18 @@
+# Build outputs
+*.exe
+*.o
+*.obj
+*.log
+
+# Local reports / private materials
+report/
+screenshots/
+_refs/
+使用说明.txt
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
