@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Puzzle experiments</title>
+</head>
+<body>
+  <pre id="out">running...</pre>
+  <script src="../web/core.js"></script>
+  <script>
+    (function () {
+      const out = document.getElementById('out');
+      const results = [];
+      function line() {
+        out.textContent = JSON.stringify(results, null, 2);
+      }
+      function runCase(label, state, n, algo, opts) {
+        const t0 = performance.now();
+        const r = PuzzleCore.solve(state, n, algo, opts || {});
+        const row = {
+          case: label,
+          size: n,
+          algorithm: algo,
+          heuristic: (opts && opts.heuristic) || null,
+          status: r.status,
+          path: r.success ? r.path.length - 1 : null,
+          expanded: r.nodesExpanded,
+          generated: r.nodesGenerated,
+          frontier: r.maxFrontier,
+          unique: r.uniqueStates,
+          ms: +r.timeMs.toFixed(2),
+          memoryKB: +(r.memoryBytes / 1024).toFixed(1),
+          message: r.message,
+          valid: r.success ? validPath(state, r.path, n) : false
+        };
+        results.push(row);
+        line();
+        return row;
+      }
+      function validPath(start, path, n) {
+        if (!path || !path.length) return false;
+        if (JSON.stringify(path[0]) !== JSON.stringify(start)) return false;
+        if (!PuzzleCore.isGoal(path[path.length - 1])) return false;
+        for (let i = 0; i < path.length - 1; i++) {
+          const moves = PuzzleCore.getMoves(path[i], n).map(function (m) { return m.state.join(','); });
+          if (moves.indexOf(path[i + 1].join(',')) < 0) return false;
+        }
+        return true;
+      }
+
+      const initial = [4, 1, 8, 3, 0, 5, 6, 7, 2];
+      const hardest = [8, 6, 7, 2, 5, 4, 3, 0, 1];
+
+      // Headline table: same 22-step state, generous limits.
+      runCase('initial-22', initial, 3, 'bfs', { maxNodes: 1200000, maxMs: 15000 });
+      runCase('initial-22', initial, 3, 'bidir', { maxNodes: 1200000, maxMs: 15000 });
+      runCase('initial-22', initial, 3, 'astar', { heuristic: 'linear', maxNodes: 1200000, maxMs: 15000 });
+      runCase('initial-22', initial, 3, 'astar', { heuristic: 'manhattan', maxNodes: 1200000, maxMs: 15000 });
+      runCase('initial-22', initial, 3, 'astar', { heuristic: 'misplaced', maxNodes: 1200000, maxMs: 15000 });
+      runCase('initial-22', initial, 3, 'greedy', { heuristic: 'manhattan', maxNodes: 1200000, maxMs: 15000 });
+      runCase('initial-22', initial, 3, 'ida', { heuristic: 'linear', maxNodes: 1200000, maxMs: 15000 });
+      runCase('initial-22', initial, 3, 'iddfs', { maxNodes: 1500000, maxMs: 15000 });
+      runCase('initial-22', initial, 3, 'dfs', { maxNodes: 1200000, maxMs: 15000 });
+      runCase('initial-22', initial, 3, 'random', { maxNodes: 1200000, maxMs: 15000 });
+
+      // Longest chain.
+      runCase('hardest-31', hardest, 3, 'bfs', { maxNodes: 1200000, maxMs: 15000 });
+      runCase('hardest-31', hardest, 3, 'bidir', { maxNodes: 1200000, maxMs: 15000 });
+      runCase('hardest-31', hardest, 3, 'astar', { heuristic: 'linear', maxNodes: 1200000, maxMs: 15000 });
+      runCase('hardest-31', hardest, 3, 'astar', { heuristic: 'manhattan', maxNodes: 1200000, maxMs: 15000 });
+      runCase('hardest-31', hardest, 3, 'ida', { heuristic: 'linear', maxNodes: 1200000, maxMs: 15000 });
+      runCase('hardest-31', hardest, 3, 'dfs', { maxNodes: 1200000, maxMs: 15000 });
+      runCase('hardest-31', hardest, 3, 'greedy', { heuristic: 'manhattan', maxNodes: 1200000, maxMs: 15000 });
+
+      // Randomised search: report 10 independent runs so the stochastic
+      // nature is visible rather than hidden by a lucky single run.
+      const randomRuns = [];
+      for (let i = 0; i < 10; i++) {
+        randomRuns.push(runCase('random-run', initial, 3, 'random', { maxNodes: 800000, maxMs: 8000 }));
+      }
+      results.push({
+        case: 'random-summary',
+        runs: randomRuns.length,
+        solved: randomRuns.filter(function (r) { return r.status === 'solved'; }).length,
+        avgExpanded: Math.round(randomRuns.reduce(function (a, r) { return a + r.expanded; }, 0) / randomRuns.length),
+        avgMs: +(randomRuns.reduce(function (a, r) { return a + r.ms; }, 0) / randomRuns.length).toFixed(1),
+        pathRange: [Math.min.apply(null, randomRuns.map(function (r) { return r.path || 999; })),
+                    Math.max.apply(null, randomRuns.map(function (r) { return r.path || 0; }))]
+      });
+      line();
+
+      // 4x4 extension: two deterministic scrambles.  IDA* is deliberately
+      // included because it is the memory-friendly option for 15-puzzle.
+      const s15a = PuzzleCore.scramble(4, 18);
+      const s15b = PuzzleCore.scramble(4, 24);
+      results.push({ case: '15-puzzle-sample-a', state: s15a });
+      results.push({ case: '15-puzzle-sample-b', state: s15b });
+      runCase('15-puzzle-a', s15a, 4, 'astar', { heuristic: 'linear', maxNodes: 800000, maxMs: 10000 });
+      runCase('15-puzzle-a', s15a, 4, 'ida', { heuristic: 'linear', maxNodes: 800000, maxMs: 10000 });
+      runCase('15-puzzle-b', s15b, 4, 'astar', { heuristic: 'linear', maxNodes: 800000, maxMs: 10000 });
+      runCase('15-puzzle-b', s15b, 4, 'ida', { heuristic: 'linear', maxNodes: 800000, maxMs: 10000 });
+      runCase('15-puzzle-b', s15b, 4, 'bfs', { maxNodes: 500000, maxMs: 5000 });
+      line();
+      window.__EXPERIMENTS__ = results;
+      document.title = 'DONE';
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Core algorithm harness</title>
+</head>
+<body>
+  <pre id="out">running...</pre>
+  <script src="../web/core.js"></script>
+  <script>
+    const out = document.getElementById('out');
+    const log = [];
+    function say(x) { log.push(x); out.textContent = log.join('\n'); }
+    function checkPath(start, result, n) {
+      if (!result.success) return false;
+      const p = result.path;
+      if (JSON.stringify(p[0]) !== JSON.stringify(start)) return false;
+      if (!PuzzleCore.isGoal(p[p.length - 1])) return false;
+      for (let i = 0; i < p.length - 1; i++) {
+        const b = p[i].indexOf(0);
+        const nb = p[i + 1].indexOf(0);
+        const moves = PuzzleCore.getMoves(p[i], n).map(m => JSON.stringify(m.state));
+        if (!moves.includes(JSON.stringify(p[i + 1]))) return false;
+      }
+      return true;
+    }
+
+    const results = [];
+    const n = 3;
+    const cases = [
+      { name: 'classic-2', s: [1,2,3,4,5,6,0,7,8], opt: 2 },
+      { name: 'mid-22', s: [4,1,8,3,0,5,6,7,2], opt: 22 },
+      { name: 'hard-31', s: [8,6,7,2,5,4,3,0,1], opt: 31 }
+    ];
+
+    for (const c of cases) {
+      const sol = PuzzleCore.analyzeSolvability(c.s, 3);
+      say(`${c.name}: solvable=${sol.solvable} inv=${sol.inversions}`);
+      for (const algo of ['bfs', 'astar', 'bidir', 'iddfs', 'dfs', 'greedy', 'ida', 'random']) {
+        const t0 = performance.now();
+        let r;
+        try {
+          r = PuzzleCore.solve(c.s, 3, algo, { maxMs: 15000, maxNodes: 1200000 });
+        } catch (err) {
+          say(`${algo} ERROR ${err.stack}`);
+          continue;
+        }
+        const valid = checkPath(c.s, r, 3);
+        const row = {
+          case: c.name, opt: c.opt, algo,
+          status: r.status, success: r.success,
+          len: r.path.length ? r.path.length - 1 : null,
+          expanded: r.nodesExpanded, generated: r.nodesGenerated,
+          maxFrontier: r.maxFrontier, ms: +r.timeMs.toFixed(2),
+          memoryKB: +(r.memoryBytes / 1024).toFixed(1),
+          valid, trace: r.trace.length,
+          message: r.message
+        };
+        results.push(row);
+        say(JSON.stringify(row));
+      }
+    }
+
+    // 4x4 tests
+    const s15 = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,0,15];
+    const sol15 = PuzzleCore.analyzeSolvability(s15, 4);
+    say(`4x4 one-move: ${JSON.stringify(sol15)}`);
+    for (const algo of ['astar', 'ida', 'bfs']) {
+      const r = PuzzleCore.solve(s15, 4, algo, { maxMs: 8000, maxNodes: 1200000, heuristic: 'manhattan' });
+      say(`4x4 ${algo}: ${r.status} len=${r.path.length ? r.path.length - 1 : null} exp=${r.nodesExpanded} ms=${r.timeMs.toFixed(1)} valid=${checkPath(s15, r, 4)}`);
+    }
+
+    // A* heuristics on mid puzzle
+    for (const h of ['manhattan', 'misplaced', 'linear']) {
+      const r = PuzzleCore.solve(cases[1].s, 3, 'astar', { heuristic: h, maxMs: 10000, maxNodes: 1200000 });
+      say(`A* ${h}: status=${r.status} len=${r.path.length - 1} exp=${r.nodesExpanded} gen=${r.nodesGenerated} ms=${r.timeMs.toFixed(2)} valid=${checkPath(cases[1].s, r, 3)}`);
+    }
+
+    // Hardest with linear conflict A*
+    const rHard = PuzzleCore.solve(cases[2].s, 3, 'astar', { heuristic: 'linear', maxMs: 15000, maxNodes: 1200000 });
+    say(`HARD A* linear: status=${rHard.status} len=${rHard.path.length - 1} exp=${rHard.nodesExpanded} gen=${rHard.nodesGenerated} maxF=${rHard.maxFrontier} ms=${rHard.timeMs.toFixed(2)} mem=${(rHard.memoryBytes/1048576).toFixed(2)}MB valid=${checkPath(cases[2].s, rHard, 3)}`);
+
+    window.__RESULTS__ = results;
+    document.title = 'DONE';
+  </script>
+</body>
+</html>
