@@ -2,6 +2,8 @@
 
 八数码 / 十五数码搜索算法可视化实验。用原生 HTML、CSS、JavaScript 实现网页版，并提供一个带中文注释的 C++ 控制台版，用于对比 BFS、DFS、A*、IDA*、双向 BFS、贪心与随机决策等搜索策略。
 
+在线演示：<https://tonikroos8cr7.github.io/eight-puzzle-search-lab/>
+
 ![界面预览](docs/preview.png)
 
 ## 功能
